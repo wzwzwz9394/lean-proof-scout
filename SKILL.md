@@ -1,0 +1,43 @@
+---
+name: lean-proof-scout
+description: "Screen a batch of mathematical problems for prior work, plan a Lean 4 proof, or check a named theorem against an independent goal using Lean Proof Scout. Use for offline evidence snapshots and local theorem audits."
+---
+
+# Lean Proof Scout
+
+Resolve `scripts/scout.py` relative to this skill. Run commands from the user's Lean project
+so its toolchain and imports remain in effect. The Python commands use the standard library.
+
+## Choose a problem
+
+1. For a local checkout with `statements/` and `proofs/`, run
+   `python3 "$SCOUT" draft "$CHECKOUT" --limit 20`. A draft contains unreviewed paths.
+2. Use the [snapshot format](docs/screening.md) to normalize the supplied evidence. Inspect
+   full proof paths separately in direct receipts, main and all PRs. Preserve missing evidence
+   as unknown. Check equivalent statements, active work and published results separately.
+3. Run `python3 "$SCOUT" screen "$BATCH" --json`. Include the observation time, receipt
+   interval and any gaps in the answer. Recheck time-sensitive claims before acting.
+   A shortlist applies only to the supplied scope. It grants no claim or submission rights.
+
+## Test the mathematical step
+
+Write down the exact quantified goal and one implication that would finish it. Try the least
+established premise first. For a finite prefix plus an infinite tail, give the last covered
+index, the first tail index and a proof that the two ranges meet. For a recurrence, check
+all initial states and show that the transition preserves the claimed invariant. For a
+counterexample, prove the witness satisfies every premise and violates the conclusion.
+
+If two experiments only extend a numerical cutoff, state the remaining infinite obligation
+and identify what new lemma, bound or certificate would justify another attempt.
+
+## Check a theorem
+
+Use an independent goal from a trusted specification. Keep every binder, hypothesis and
+boundary. Inspect the Lean code and imports before running them. For a trusted file, run
+`python3 "$SCOUT" audit "$FILE" "$THEOREM" --expect "$GOAL" --json`. For existing
+Lake dependencies, prefix the command with `lake env` from the project root.
+
+Report the exact target, statement result, axiom list, toolchain and any unresolved
+assumptions. A local audit covers the named theorem in the loaded environment. Keep it
+separate from a project build, official verdict, receipt, merged PR and public credit.
+See [the audit boundary](README.md#what-the-audit-checks) for limitations.

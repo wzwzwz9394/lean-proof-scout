@@ -1,0 +1,129 @@
+# Lean Proof Scout
+
+Find proof candidates in a local problem registry and check whether a Lean 4 theorem
+proves the statement you intended.
+
+**Python standard library · Lean 4.33.1 · No account or API key required**
+
+A quiet activity board can hide a proof already in a submission queue. A successful Lean
+build can hide an extra hypothesis. This toolkit checks those two situations separately.
+
+| Command | What you supply | What you get |
+| --- | --- | --- |
+| `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
+| `screen` | A normalized snapshot of evidence | Ranked candidates with explicit conflicts and missing checks |
+| `audit` | A trusted Lean source, theorem name and independent goal | Type comparison, transitive axioms and file hashes |
+
+## Try it in two minutes
+
+Download and extract the repository or clone it. Open a terminal in its top-level folder.
+Use Python 3.9 or newer. No package installation is required.
+
+### 1. Replay a screening decision
+
+```sh
+python3 scripts/scout.py screen examples/batch.json --at 2026-01-01T12:05:00Z
+```
+
+This example is synthetic. The replay time keeps it reproducible.
+
+| Result | Problem | Why |
+| --- | --- | --- |
+| SHORTLIST | `demo-cover` | A reduction and a subproblem appear in the evidence. Neither supplies the original proof. |
+| HOLD | `demo-unknown` | The activity and literature checks are missing. |
+| SKIP | `demo-queue` | Receipt 31 already names the original proof, even with no active solver. |
+| SKIP | `demo-merged` | A proof is present on main. |
+| SKIP | `demo-pr` | PR 6 includes the exact proof path. |
+
+To start from your own registry, replace the path below. Keep real snapshots in a local,
+untracked directory. [How to prepare evidence](docs/screening.md) describes every field.
+
+```sh
+mkdir -p local
+python3 scripts/scout.py draft /path/to/registry --limit 20 > local/batch.json
+python3 scripts/scout.py screen local/batch.json --json
+```
+
+Fresh drafts start on hold. The tool reads the evidence you supply. It cannot infer
+that all submissions, equivalent statements, or publications have been found.
+
+### 2. Check a proof
+
+Install [Lean 4](https://lean-lang.org/install/) and run `lean --version` in this folder.
+The bundled `lean-toolchain` selects Lean 4.33.1 with Elan. The example uses only Lean's
+standard library. If Lean is installed elsewhere, add `--lean /path/to/lean` to the command.
+
+```sh
+python3 scripts/scout.py audit examples/Postage.lean Postage.cover --expect examples/Postage.goal
+```
+
+```text
+PASS  Postage.cover | definitionally equal
+Axioms: Quot.sound, propext
+```
+
+The example proves that stamps worth 3 and 5 can make every amount from 8 onward.
+The three base cases are 8 = 3 + 5, 9 = 3 + 3 + 3 and 10 = 5 + 5. For each larger
+amount, subtract 3, appeal to the induction hypothesis and add one stamp.
+
+Try changing the lower bound in a **copy** of [the goal](examples/Postage.goal) to 9.
+The modified claim is still true. The audit rejects it because its type differs from the
+contract of [the supplied theorem](examples/Postage.lean).
+
+## What the audit checks
+
+1. Compile an unchanged copy of the source in a temporary module called `ScoutInput`.
+2. Import the compiled module into a separate Lean process. Require an exported theorem
+   declared in that module. An imported theorem or a definition fails this check.
+3. Elaborate the expected proposition and ask Lean to compare it with the theorem type
+   by definitional equality. Extra assumptions and changed bounds can fail this check.
+4. Collect transitive axioms. The allowlist contains `propext`, `Classical.choice` and
+   `Quot.sound`. A dependency on `sorryAx`, including through a helper, fails the audit.
+
+Use `--json` for the exact axiom list, compiler version and SHA-256 hashes of both inputs.
+The default timeout is 120 seconds per Lean process. Use `--timeout SECONDS` to change it.
+An audit exits with 0 on success, 1 for a failed Lean check and 2 for a usage or input error.
+A valid screen exits with 0 even when every candidate is on hold.
+
+**Scope.** Use trusted Lean sources, imports and goal files. Lean can execute code during
+elaboration. This tool provides no sandbox. The goal is one closed Lean proposition
+elaborated in the imported environment. Use fully qualified names and specify all binders.
+The command supports ordinary ASCII theorem names and single files that can be compiled
+under a temporary module name. The audit checks only the named theorem and its dependencies.
+It does not independently compare the definitions behind the goal, audit all declarations,
+verify textual identity or replace a registry's official checker.
+
+For a Lake project, build the required imports first and run from the project root
+with its matching toolchain. The script inherits `LEAN_PATH`.
+
+```sh
+lake env python3 /path/to/lean-proof-scout/scripts/scout.py audit MyProof.lean MySpace.result --expect MyGoal.txt --json
+```
+
+## Use as a skill
+
+The repository root is also a [Codex skill](SKILL.md). To install it, place a clean copy
+of this folder at `~/.codex/skills/lean-proof-scout`. Keep local evidence outside the
+installed copy. Start a new session and try the following request.
+
+> Use $lean-proof-scout to audit Postage.cover against the supplied goal. Explain why the three base cases are sufficient.
+
+The command line works independently of the skill.
+
+## Examples from public contributions
+
+[Three merged proof cases](docs/cases.md) illustrate how to review an infinite tail,
+a partial final block and a counterexample with two distinct bounds. Each links to a
+specific upstream revision. The examples predate this toolkit.
+
+## Development
+
+```sh
+lean --version
+python3 -B -m unittest discover -s tests -v
+```
+
+With no `lean` on `PATH` the Lean integration tests are skipped. Check the test summary.
+[Contribution guidelines](CONTRIBUTING.md) explain how to add a reproducible case.
+
+Maintained by [wzwzwz9394](https://github.com/wzwzwz9394). [MIT license](LICENSE).

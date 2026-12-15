@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-01-01T12:00:00Z",
+  "coverage": {"main": true, "pulls": true, "receipts": [31, 33]},
+  "main": ["proofs/demo-merged.lean"],
+  "receipts": [
+    {"id": 31, "path": "proofs/demo-queue.lean"},
+    {"id": 32, "path": "proofs/demo-cover.R1.H2.lean"},
+    {"id": 33, "path": "statements/demo-cover.lean"}
+  ],
+  "pulls": [
+    {"number": 5, "files": ["reductions/demo-cover.lean"]},
+    {"number": 6, "files": ["proofs/demo-pr.lean"]}
+  ],
+  "candidates": [
+    {
+      "id": "demo-cover", "open": true, "formal": true, "active": false,
+      "literature_clear": true, "difficulty": 40,
+      "bridge": "Use n - 3 after the three base cases 8, 9 and 10.",
+      "lean_probe": "Postage.cover checks with Lean 4.33.1."
+    },
+    {
+      "id": "demo-queue", "open": true, "formal": true, "active": false,
+      "literature_clear": true, "difficulty": 30
+    },
+    {"id": "demo-pr", "open": true, "formal": true, "active": false},
+    {"id": "demo-merged", "open": false},
+    {"id": "demo-unknown", "open": true, "formal": true, "active": null}
+  ]
+}

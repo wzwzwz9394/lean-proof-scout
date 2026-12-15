@@ -1,0 +1,90 @@
+"""A local command line interface for Lean Proof Scout."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+
+from audit import audit, AuditError
+from screen import draft, screen, timestamp
+
+
+def unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError(f"duplicate JSON field {key!r}")
+        fields[key] = value
+    return fields
+
+
+def arguments(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    new = sub.add_parser("draft", help="list statement files lacking matching proofs")
+    new.add_argument("root", type=Path, help="checkout containing statements/ and proofs/")
+    new.add_argument("--limit", type=int)
+    rank = sub.add_parser("screen", help="check an offline evidence snapshot")
+    rank.add_argument("batch", help="normalized JSON snapshot or - for stdin")
+    rank.add_argument("--at", help="replay as of a timestamp, e.g. 2026-01-01T12:05:00Z")
+    rank.add_argument("--max-age", type=int, default=15, help="minutes, default 15")
+    rank.add_argument("--json", action="store_true")
+    check = sub.add_parser("audit", help="check a trusted Lean theorem against a separate goal")
+    check.add_argument("source", type=Path)
+    check.add_argument("theorem", help="fully qualified exported theorem name")
+    check.add_argument("--expect", type=Path, required=True, help="file with one Lean proposition")
+    check.add_argument("--lean", default="lean", help="path to the Lean executable")
+    check.add_argument("--timeout", type=int, default=120, help="seconds per subprocess")
+    check.add_argument("--json", action="store_true")
+    return parser.parse_args(argv)
+
+
+def emit(value):
+    print(json.dumps(value, indent=2, ensure_ascii=False))
+
+
+def main(argv=None):
+    args = arguments(argv)
+    try:
+        if args.command == "draft":
+            emit(draft(args.root, args.limit))
+        elif args.command == "screen":
+            text = (sys.stdin.read() if args.batch == "-"
+                    else Path(args.batch).read_text(encoding="utf-8"))
+            batch = json.loads(text, object_pairs_hook=unique_fields)
+            now = timestamp(args.at) if args.at is not None else datetime.now(timezone.utc)
+            result = screen(batch, now, args.max_age)
+            if args.json:
+                emit({"as_of": now.isoformat(), "checked_at": batch.get("checked_at"),
+                      "results": result})
+            else:
+                print(f"As of {now.isoformat()} | offline snapshot | max age {args.max_age} min")
+                for row in result:
+                    details = row["conflicts"] or row["missing"] or list(row["notes"].values())
+                    detail = " | ".join(details) or "no recorded conflict in supplied scope"
+                    print(f"{row['status'].upper():<10} {row['id']:<20} {detail}")
+        else:
+            report = audit(args.source, args.theorem, args.expect, args.lean, args.timeout)
+            if args.json:
+                emit(report)
+            else:
+                print(f"{report['status'].upper()}  {args.theorem} | {report['statement']}")
+                print("Axioms:", ", ".join(report["axioms"]) or "none")
+                if report["rejected_axioms"]:
+                    print("Rejected:", ", ".join(report["rejected_axioms"]))
+                print(report["lean"])
+            return 0 if report["status"] == "pass" else 1
+    except (AuditError, OSError, ValueError) as exc:
+        if getattr(args, "json", False):
+            emit({"status": "error", "error": str(exc)})
+        else:
+            print(f"error: {exc}", file=sys.stderr)
+        return 1 if isinstance(exc, AuditError) else 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

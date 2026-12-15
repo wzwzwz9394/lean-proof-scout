@@ -1,0 +1,1 @@
+∀ n : Nat, 8 ≤ n → ∃ a b : Nat, n = 3 * a + 5 * b

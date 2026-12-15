@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.olean*
+*.ilean
+*.trace
+.lake/
+.venv/
+.DS_Store
+.env
+.env.*
+local/
