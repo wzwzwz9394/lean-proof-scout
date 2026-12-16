@@ -3,6 +3,7 @@ __pycache__/
 *.olean*
 *.ilean
 *.trace
+Lean.log
 .lake/
 .venv/
 .DS_Store

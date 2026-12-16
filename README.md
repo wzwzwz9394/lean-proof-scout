@@ -13,6 +13,7 @@ build can hide an extra hypothesis. This toolkit checks those two situations sep
 | `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
 | `screen` | A normalized snapshot of evidence | Ranked candidates with explicit conflicts and missing checks |
 | `audit` | A trusted Lean source, theorem name and independent goal | Type comparison, transitive axioms and file hashes |
+| `summarize` | A saved Lean log or a directory of cases | Declaration counts, auxiliary results and records that need review |
 
 ## Try it in two minutes
 
@@ -70,6 +71,20 @@ Try changing the lower bound in a **copy** of [the goal](examples/Postage.goal) 
 The modified claim is still true. The audit rejects it because its type differs from the
 contract of [the supplied theorem](examples/Postage.lean).
 
+### 3. Review saved axiom reports
+
+Use this command to check the contents of [a saved log](examples/Postage.log) without
+running Lean. It also works on a directory with a `Lean.log` file for each case.
+
+```sh
+python3 scripts/scout.py summarize examples/Postage.log --require Postage.cover
+```
+
+Try replacing `Postage.cover` with `Postage.missing`. The command reports the missing
+declaration and exits with status 1 even though the log records a successful Lean run.
+The summary counts recorded declarations. To check the actual claim, use `audit` with
+the source and a separate goal. [Batch layout and exit codes](docs/logs.md).
+
 ## What the audit checks
 
 1. Compile an unchanged copy of the source in a temporary module called `ScoutInput`.
@@ -112,8 +127,8 @@ The command line works independently of the skill.
 
 ## Examples from public contributions
 
-[Three merged proof cases](docs/cases.md) illustrate how to review an infinite tail,
-a partial final block and a counterexample with two distinct bounds. Each links to a
+[Four merged proof cases](docs/cases.md) illustrate how to review a two-way classification,
+an infinite tail, a partial final block and a counterexample with distinct bounds. Each links to a
 specific upstream revision. The examples predate this toolkit.
 
 ## Development

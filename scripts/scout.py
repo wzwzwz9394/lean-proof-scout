@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 
 from audit import audit, AuditError
+from logs import summarize
 from screen import draft, screen, timestamp
 
 
@@ -39,6 +40,12 @@ def arguments(argv):
     check.add_argument("--lean", default="lean", help="path to the Lean executable")
     check.add_argument("--timeout", type=int, default=120, help="seconds per subprocess")
     check.add_argument("--json", action="store_true")
+    summary = sub.add_parser("summarize", help="read saved Lean axiom reports offline")
+    summary.add_argument("source", type=Path, help="one log or a root with CASE/Lean.log files")
+    summary.add_argument("--require", action="append", default=[], metavar="NAME",
+                         help="check for this declaration in each log, repeat for more names")
+    summary.add_argument("--expect-logs", type=int, metavar="N", help="expected number of cases")
+    summary.add_argument("--json", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -46,11 +53,31 @@ def emit(value):
     print(json.dumps(value, indent=2, ensure_ascii=False))
 
 
+def print_summary(report):
+    print(f"{report['status'].upper()}  cases={report['cases']} | "
+          f"declarations={report['declarations']} | auxiliary={report['auxiliary_cases']} | "
+          f"flagged={report['flagged_cases']}")
+    for issue in report["issues"]:
+        print(f"  {issue}")
+    for log in report["logs"]:
+        print(f"  {log['label']}  declarations={len(log['declarations'])} | scope={log['scope']}")
+        for issue in log["issues"]:
+            print(f"    {issue}")
+    print("Saved output only. No statement comparisons or official checks were run.")
+
+
 def main(argv=None):
     args = arguments(argv)
     try:
         if args.command == "draft":
             emit(draft(args.root, args.limit))
+        elif args.command == "summarize":
+            report = summarize(args.source, args.require, args.expect_logs)
+            if args.json:
+                emit(report)
+            else:
+                print_summary(report)
+            return 0 if report["status"] == "recorded" else 1
         elif args.command == "screen":
             text = (sys.stdin.read() if args.batch == "-"
                     else Path(args.batch).read_text(encoding="utf-8"))

@@ -1,6 +1,6 @@
 ---
 name: lean-proof-scout
-description: "Screen a batch of mathematical problems for prior work, plan a Lean 4 proof, or check a named theorem against an independent goal using Lean Proof Scout. Use for offline evidence snapshots and local theorem audits."
+description: "Screen mathematical problems for prior work, plan a Lean 4 proof, summarize saved Lean axiom logs, or check a named theorem against an independent goal using Lean Proof Scout."
 ---
 
 # Lean Proof Scout
@@ -41,3 +41,12 @@ Report the exact target, statement result, axiom list, toolchain and any unresol
 assumptions. A local audit covers the named theorem in the loaded environment. Keep it
 separate from a project build, official verdict, receipt, merged PR and public credit.
 See [the audit boundary](README.md#what-the-audit-checks) for limitations.
+
+## Review prior logs
+
+Use `python3 "$SCOUT" summarize "$PATH_TO_LOG_OR_BATCH" --json` on saved text reports.
+When the expected count or final declaration is known, add `--expect-logs N` or
+`--require NAME`. See the [log format](docs/logs.md). Report auxiliary results,
+missing cases and rejected axioms separately. Never infer a solved problem from
+an exit code, a count of lemmas or a matching declaration name. A fresh theorem
+check requires the trusted source and an independently supplied goal.

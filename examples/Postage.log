@@ -1,0 +1,2 @@
+Exit 0
+'Postage.cover' depends on axioms: [propext, Quot.sound]
