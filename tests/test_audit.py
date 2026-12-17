@@ -68,6 +68,11 @@ class LeanTests(unittest.TestCase):
         with self.assertRaises(AuditError):
             self.run_proof("theorem result : True := trivial", "_")
 
+    def test_placeholder_in_expected_proposition(self):
+        goal = "((fun _ : True => True) (by sorry))"
+        with self.assertRaisesRegex(AuditError, "contains a placeholder"):
+            self.run_proof("theorem result : True := trivial", goal)
+
     def test_imported_theorem(self):
         with self.assertRaisesRegex(AuditError, "imported from another module"):
             self.run_proof("import Std", "∀ n : Nat, n + 0 = n", "Nat.add_zero")

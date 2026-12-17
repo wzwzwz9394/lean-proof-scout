@@ -37,6 +37,12 @@ boundary. Inspect the Lean code and imports before running them. For a trusted f
 `python3 "$SCOUT" audit "$FILE" "$THEOREM" --expect "$GOAL" --json`. For existing
 Lake dependencies, prefix the command with `lake env` from the project root.
 
+For several theorems in one file, use
+`python3 "$SCOUT" audit-batch "$FILE" "$MANIFEST" --json`. Map each theorem name to
+its independent goal file, relative to the [manifest](examples/Postage.goals.json).
+Include the final target when evaluating a complete claim. Check every row, including
+`error` and `fail` rows, and report any omitted obligations separately.
+
 Report the exact target, statement result, axiom list, toolchain and any unresolved
 assumptions. A local audit covers the named theorem in the loaded environment. Keep it
 separate from a project build, official verdict, receipt, merged PR and public credit.

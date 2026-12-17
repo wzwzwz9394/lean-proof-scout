@@ -4,6 +4,11 @@ import Std
 
 namespace Postage
 
+/-- Seven cannot be made with either stamp value or their combinations. -/
+theorem seven : ¬ ∃ a b : Nat, 7 = 3 * a + 5 * b := by
+  rintro ⟨a, b, h⟩
+  omega
+
 /-- The amounts 8, 9 and 10 start the three residue classes modulo 3. -/
 theorem cover : ∀ n : Nat, 8 ≤ n → ∃ a b : Nat, n = 3 * a + 5 * b := by
   intro n

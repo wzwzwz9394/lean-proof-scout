@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import sys
 
-from audit import audit, AuditError
+from audit import audit, audit_many, AuditError
 from logs import summarize
 from screen import draft, screen, timestamp
 
@@ -20,6 +20,15 @@ def unique_fields(pairs):
             raise ValueError(f"duplicate JSON field {key!r}")
         fields[key] = value
     return fields
+
+
+def load_goals(manifest):
+    entries = json.loads(manifest.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(entries, dict) or not entries:
+        raise ValueError("expected a nonempty JSON object mapping theorem names to goal files")
+    if any(not isinstance(v, str) or not v.strip() for v in entries.values()):
+        raise ValueError("each theorem needs a nonempty goal file path")
+    return {name: manifest.parent / filename for name, filename in entries.items()}
 
 
 def arguments(argv):
@@ -34,12 +43,15 @@ def arguments(argv):
     rank.add_argument("--max-age", type=int, default=15, help="minutes, default 15")
     rank.add_argument("--json", action="store_true")
     check = sub.add_parser("audit", help="check a trusted Lean theorem against a separate goal")
-    check.add_argument("source", type=Path)
+    batch = sub.add_parser("audit-batch", help="check several theorems in one trusted Lean file")
+    for cmd in (check, batch):
+        cmd.add_argument("source", type=Path)
+        cmd.add_argument("--lean", default="lean", help="path to the Lean executable")
+        cmd.add_argument("--timeout", type=int, default=120, help="seconds per subprocess")
+        cmd.add_argument("--json", action="store_true")
     check.add_argument("theorem", help="fully qualified exported theorem name")
     check.add_argument("--expect", type=Path, required=True, help="file with one Lean proposition")
-    check.add_argument("--lean", default="lean", help="path to the Lean executable")
-    check.add_argument("--timeout", type=int, default=120, help="seconds per subprocess")
-    check.add_argument("--json", action="store_true")
+    batch.add_argument("manifest", type=Path, help="JSON mapping theorem names to goal files")
     summary = sub.add_parser("summarize", help="read saved Lean axiom reports offline")
     summary.add_argument("source", type=Path, help="one log or a root with CASE/Lean.log files")
     summary.add_argument("--require", action="append", default=[], metavar="NAME",
@@ -64,6 +76,17 @@ def print_summary(report):
         for issue in log["issues"]:
             print(f"    {issue}")
     print("Saved output only. No statement comparisons or official checks were run.")
+
+
+def print_audit(result):
+    label = f"{result['status'].upper()}  {result['theorem']}"
+    if "error" in result:
+        print(f"{label} | {result['error']}")
+        return
+    print(f"{label} | {result['statement']}")
+    print("Axioms:", ", ".join(result["axioms"]) or "none")
+    if result["rejected_axioms"]:
+        print("Rejected:", ", ".join(result["rejected_axioms"]))
 
 
 def main(argv=None):
@@ -93,15 +116,21 @@ def main(argv=None):
                     details = row["conflicts"] or row["missing"] or list(row["notes"].values())
                     detail = " | ".join(details) or "no recorded conflict in supplied scope"
                     print(f"{row['status'].upper():<10} {row['id']:<20} {detail}")
-        else:
-            report = audit(args.source, args.theorem, args.expect, args.lean, args.timeout)
+        elif args.command in ("audit", "audit-batch"):
+            if args.command == "audit":
+                report = audit(args.source, args.theorem, args.expect, args.lean, args.timeout)
+            else:
+                goals = load_goals(args.manifest)
+                report = audit_many(args.source, goals, args.lean, args.timeout)
             if args.json:
                 emit(report)
             else:
-                print(f"{report['status'].upper()}  {args.theorem} | {report['statement']}")
-                print("Axioms:", ", ".join(report["axioms"]) or "none")
-                if report["rejected_axioms"]:
-                    print("Rejected:", ", ".join(report["rejected_axioms"]))
+                if args.command == "audit":
+                    print_audit(report)
+                else:
+                    for row in report["results"]:
+                        print_audit(row)
+                    print(f"Batch  passed={report['passed']} failed={report['failed']}")
                 print(report["lean"])
             return 0 if report["status"] == "pass" else 1
     except (AuditError, OSError, ValueError) as exc:

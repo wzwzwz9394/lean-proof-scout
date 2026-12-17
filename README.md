@@ -13,6 +13,7 @@ build can hide an extra hypothesis. This toolkit checks those two situations sep
 | `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
 | `screen` | A normalized snapshot of evidence | Ranked candidates with explicit conflicts and missing checks |
 | `audit` | A trusted Lean source, theorem name and independent goal | Type comparison, transitive axioms and file hashes |
+| `audit-batch` | One trusted Lean source and a JSON manifest of named goals | One compilation with a separate result for each goal |
 | `summarize` | A saved Lean log or a directory of cases | Declaration counts, auxiliary results and records that need review |
 
 ## Try it in two minutes
@@ -71,7 +72,38 @@ Try changing the lower bound in a **copy** of [the goal](examples/Postage.goal) 
 The modified claim is still true. The audit rejects it because its type differs from the
 contract of [the supplied theorem](examples/Postage.lean).
 
-### 3. Review saved axiom reports
+### 3. Check several goals in one compilation
+
+Is eight the **smallest** cutoff `k` such that every amount `n ≥ k` can be made?
+The proof above establishes coverage from eight onward. You also need to rule out seven.
+Check both obligations in the same file with one command.
+
+```sh
+python3 scripts/scout.py audit-batch examples/Postage.lean examples/Postage.goals.json
+```
+
+The [manifest](examples/Postage.goals.json) is a nonempty JSON object. Each key is
+an exported theorem name. Each value is a path to a trusted goal file. Relative paths
+start in the manifest's directory. Duplicate theorem names are rejected.
+
+```json
+{
+  "Postage.seven": "Seven.goal",
+  "Postage.cover": "Postage.goal"
+}
+```
+
+Expect `Batch  passed=2 failed=0`. Add `--json` to get ordered results with a hash
+for each goal, plus the source hash and Lean version. Each row reports `pass`,
+`fail` for disallowed axioms, or `error` for a goal that could not be verified.
+Both failures and errors count toward `failed`. A missing theorem or a mismatched
+statement leaves the other results visible. A source compilation error or timeout
+stops the batch. All checks in the batch share one inspector process and its timeout.
+
+Only the names in the manifest are checked. Include the final theorem if you need
+to verify it alongside its lemmas.
+
+### 4. Review saved axiom reports
 
 Use this command to check the contents of [a saved log](examples/Postage.log) without
 running Lean. It also works on a directory with a `Lean.log` file for each case.
@@ -90,8 +122,9 @@ the source and a separate goal. [Batch layout and exit codes](docs/logs.md).
 1. Compile an unchanged copy of the source in a temporary module called `ScoutInput`.
 2. Import the compiled module into a separate Lean process. Require an exported theorem
    declared in that module. An imported theorem or a definition fails this check.
-3. Elaborate the expected proposition and ask Lean to compare it with the theorem type
-   by definitional equality. Extra assumptions and changed bounds can fail this check.
+3. Parse each goal as one proposition, reject unresolved variables and explicit
+   placeholders, then ask Lean to compare it with the theorem type by definitional
+   equality. Extra assumptions and changed bounds can fail this check.
 4. Collect transitive axioms. The allowlist contains `propext`, `Classical.choice` and
    `Quot.sound`. A dependency on `sorryAx`, including through a helper, fails the audit.
 
@@ -100,8 +133,8 @@ The default timeout is 120 seconds per Lean process. Use `--timeout SECONDS` to 
 An audit exits with 0 on success, 1 for a failed Lean check and 2 for a usage or input error.
 A valid screen exits with 0 even when every candidate is on hold.
 
-**Scope.** Use trusted Lean sources, imports and goal files. Lean can execute code during
-elaboration. This tool provides no sandbox. The goal is one closed Lean proposition
+**Scope.** Use trusted Lean sources, imports, manifests and goal files. Lean can execute
+code during elaboration. This tool provides no sandbox. Each goal is one closed Lean proposition
 elaborated in the imported environment. Use fully qualified names and specify all binders.
 The command supports ordinary ASCII theorem names and single files that can be compiled
 under a temporary module name. The audit checks only the named theorem and its dependencies.
