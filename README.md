@@ -1,20 +1,23 @@
 # Lean Proof Scout
 
-Find proof candidates in a local problem registry and check whether a Lean 4 theorem
-proves the statement you intended.
+Find open targets, search local Lean libraries, check a theorem against an independent
+goal and compare the exact file across submission channels.
 
 **Python standard library · Lean 4.33.1 · No account or API key required**
 
-A quiet activity board can hide a proof already in a submission queue. A successful Lean
-build can hide an extra hypothesis. This toolkit checks those two situations separately.
+A proof can pass a local audit while a pull request still points to an older file.
+Scout checks the mathematical claim and the submitted bytes separately. All commands
+work offline.
 
 | Command | What you supply | What you get |
 | --- | --- | --- |
 | `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
 | `screen` | A normalized snapshot of evidence | Ranked candidates with explicit conflicts and missing checks |
+| [`search`](docs/reuse.md) | One or more Lean trees and literal terms | Matching lines, file locations and counts per source |
 | `audit` | A trusted Lean source, theorem name and independent goal | Type comparison, transitive axioms and file hashes |
 | `audit-batch` | One trusted Lean source and a JSON manifest of named goals | One compilation with a separate result for each goal |
 | `summarize` | A saved Lean log or a directory of cases | Declaration counts, auxiliary results and records that need review |
+| [`trace`](docs/delivery.md) | A proof and saved receipt, PR, workflow or main-branch evidence | Version differences, stale checks and an optional byte budget |
 
 ## Try it in two minutes
 
@@ -49,7 +52,17 @@ python3 scripts/scout.py screen local/batch.json --json
 Fresh drafts start on hold. The tool reads the evidence you supply. It cannot infer
 that all submissions, equivalent statements, or publications have been found.
 
-### 2. Check a proof
+### 2. Look for reusable results
+
+```sh
+python3 scripts/scout.py search examples --term theorem --term cover
+```
+
+This finds the line declaring `cover` in `Postage.lean`. Supply several source directories
+to compare libraries with a separate result limit for each. A hit can still contain
+an extra assumption or a placeholder. [How to verify a candidate](docs/reuse.md).
+
+### 3. Check a proof
 
 Install [Lean 4](https://lean-lang.org/install/) and run `lean --version` in this folder.
 The bundled `lean-toolchain` selects Lean 4.33.1 with Elan. The example uses only Lean's
@@ -72,7 +85,7 @@ Try changing the lower bound in a **copy** of [the goal](examples/Postage.goal) 
 The modified claim is still true. The audit rejects it because its type differs from the
 contract of [the supplied theorem](examples/Postage.lean).
 
-### 3. Check several goals in one compilation
+### 4. Check several goals in one compilation
 
 Is eight the **smallest** cutoff `k` such that every amount `n ≥ k` can be made?
 The proof above establishes coverage from eight onward. You also need to rule out seven.
@@ -103,7 +116,7 @@ stops the batch. All checks in the batch share one inspector process and its tim
 Only the names in the manifest are checked. Include the final theorem if you need
 to verify it alongside its lemmas.
 
-### 4. Review saved axiom reports
+### 5. Review saved axiom reports
 
 Use this command to check the contents of [a saved log](examples/Postage.log) without
 running Lean. It also works on a directory with a `Lean.log` file for each case.
@@ -116,6 +129,17 @@ Try replacing `Postage.cover` with `Postage.missing`. The command reports the mi
 declaration and exits with status 1 even though the log records a successful Lean run.
 The summary counts recorded declarations. To check the actual claim, use `audit` with
 the source and a separate goal. [Batch layout and exit codes](docs/logs.md).
+
+### 6. Compare submitted versions
+
+```sh
+python3 scripts/scout.py trace examples/Postage.lean --path proofs/demo-cover.lean \
+  --receipt examples/Postage.receipt.json --pr-files examples/Postage.files.json --limit-kib 512
+```
+
+The synthetic receipt and PR both match the file. The receipt still says `queued`.
+Try the same command with `--limit-kib 1` and a larger source file to see separate
+warnings for the size and the changed bytes. [Trace evidence and exit codes](docs/delivery.md).
 
 ## What the audit checks
 

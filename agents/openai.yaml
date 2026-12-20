@@ -1,4 +1,4 @@
 interface:
   display_name: "Lean Proof Scout"
-  short_description: "Screen proof candidates and audit Lean theorems"
-  default_prompt: "Use $lean-proof-scout to screen this batch or check a Lean theorem against its expected type."
+  short_description: "Find Lean lemmas, audit goals and compare proof versions"
+  default_prompt: "Use $lean-proof-scout to search for a reusable lemma, check the target theorem and compare any supplied submission records."

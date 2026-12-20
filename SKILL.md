@@ -1,6 +1,6 @@
 ---
 name: lean-proof-scout
-description: "Screen mathematical problems for prior work, plan a Lean 4 proof, summarize saved Lean axiom logs, or check a named theorem against an independent goal using Lean Proof Scout."
+description: "Screen math problems, search local Lean libraries for reusable results, audit Lean 4 theorems and logs, or compare a proof with saved receipts, PR files and workflow runs."
 ---
 
 # Lean Proof Scout
@@ -18,6 +18,15 @@ so its toolchain and imports remain in effect. The Python commands use the stand
 3. Run `python3 "$SCOUT" screen "$BATCH" --json`. Include the observation time, receipt
    interval and any gaps in the answer. Recheck time-sensitive claims before acting.
    A shortlist applies only to the supplied scope. It grants no claim or submission rights.
+
+## Search before starting a proof
+
+Identify the exact goal and the lemma needed for the hardest step. Search local sources
+with `python3 "$SCOUT" search "$MATHLIB" "$LIBRARY" --term "$TERM" --json`.
+Follow the [reuse checklist](docs/reuse.md) to compare equivalent formulations, prior
+proofs and specialist libraries. Record the revision, declaration, extra hypotheses
+and remaining gap. Mark unavailable sources as unchecked. Inspect any candidate in
+the pinned environment before depending on it. Keep unpublished text local.
 
 ## Test the mathematical step
 
@@ -56,3 +65,12 @@ When the expected count or final declaration is known, add `--expect-logs N` or
 missing cases and rejected axioms separately. Never infer a solved problem from
 an exit code, a count of lemmas or a matching declaration name. A fresh theorem
 check requires the trusted source and an independently supplied goal.
+
+## Compare versions after submission
+
+Run `python3 "$SCOUT" trace "$FILE" --path "$PROOF_PATH" --receipt "$RECEIPT" --json`
+with the [available evidence](docs/delivery.md). Compare PR files and main separately.
+Match a workflow's commit to the PR head before interpreting the log. Distinguish a
+receipt, a checker verdict, a landed file and public credit. Report missing evidence.
+The command only reads saved inputs. A request to inspect status grants no permission
+to publish, retry, close a PR or contact maintainers.

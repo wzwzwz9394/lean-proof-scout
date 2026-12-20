@@ -1,0 +1,2 @@
+# Keep the documented example hashes stable on all platforms.
+examples/Postage.lean text eol=lf

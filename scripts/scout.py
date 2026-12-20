@@ -9,7 +9,9 @@ from pathlib import Path
 import sys
 
 from audit import audit, audit_many, AuditError
+from delivery import trace
 from logs import summarize
+from lookup import lookup
 from screen import draft, screen, timestamp
 
 
@@ -31,6 +33,15 @@ def load_goals(manifest):
     return {name: manifest.parent / filename for name, filename in entries.items()}
 
 
+def evidence_file(path):
+    if path is None:
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if data is None:
+        raise ValueError(f"empty evidence in {path}")
+    return data
+
+
 def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -42,6 +53,21 @@ def arguments(argv):
     rank.add_argument("--at", help="replay as of a timestamp, e.g. 2026-01-01T12:05:00Z")
     rank.add_argument("--max-age", type=int, default=15, help="minutes, default 15")
     rank.add_argument("--json", action="store_true")
+    search = sub.add_parser("search", help="find lines containing all terms in local Lean sources")
+    search.add_argument("roots", nargs="+", type=Path, help="Lean files or source trees")
+    search.add_argument("--term", action="append", required=True, help="literal text, repeatable")
+    search.add_argument("--limit", type=int, default=10, help="matches shown per root, default 10")
+    search.add_argument("--json", action="store_true")
+    version = sub.add_parser("trace", help="compare proof bytes and saved submission records")
+    version.add_argument("source", type=Path)
+    version.add_argument("--path", required=True, help="expected proofs/<id>.lean path")
+    version.add_argument("--receipt", type=Path, help="saved receipt JSON")
+    version.add_argument("--pr-files", type=Path, help="GitHub PR files JSON array")
+    version.add_argument("--main", type=Path, help="copy of the proof from upstream main")
+    version.add_argument("--head", help="current PR commit SHA, paired with --run")
+    version.add_argument("--run", type=Path, help="saved GitHub Actions run JSON")
+    version.add_argument("--limit-kib", type=int, help="optional file size limit in KiB")
+    version.add_argument("--json", action="store_true")
     check = sub.add_parser("audit", help="check a trusted Lean theorem against a separate goal")
     batch = sub.add_parser("audit-batch", help="check several theorems in one trusted Lean file")
     for cmd in (check, batch):
@@ -63,6 +89,28 @@ def arguments(argv):
 
 def emit(value):
     print(json.dumps(value, indent=2, ensure_ascii=False))
+
+
+def print_trace(report):
+    local = report["local"]
+    print(f"{report['status'].upper()}  {report['path']} | {local['bytes']} bytes")
+    print(f"SHA-256  {local['sha256']}\nGit blob {local['gitBlob']}")
+    if "remaining_bytes" in report:
+        print(f"Size margin: {report['remaining_bytes']:+d} bytes")
+    if "receipt" in report:
+        r = report["receipt"]
+        print(f"Receipt #{r['seq']}  {r['state'] or 'unknown'}  {r['path']}  {r['gitBlob']}")
+    if "pr_blob" in report:
+        print("PR blob ", report["pr_blob"] or "absent")
+    if "main" in report:
+        print("Main blob", report["main"]["gitBlob"])
+    if "run" in report:
+        run = report["run"]
+        label = "current" if run["current"] else "STALE"
+        print(f"Workflow {label}  {run['head_sha']}  {run['status']}  {run['conclusion']}")
+    for issue in report["issues"]:
+        print("  Review:", issue)
+    print("Offline comparison only. No verdict or credit inferred.")
 
 
 def print_summary(report):
@@ -94,6 +142,26 @@ def main(argv=None):
     try:
         if args.command == "draft":
             emit(draft(args.root, args.limit))
+        elif args.command == "search":
+            result = lookup(args.roots, args.term, args.limit)
+            if args.json:
+                emit(result)
+            else:
+                for source in result["sources"]:
+                    print(f"{source['root']}  files={source['files']} hits={source['hits']} "
+                          f"shown={len(source['matches'])}")
+                    for row in source["matches"]:
+                        print(f"  {row['path']}:{row['line']}  {row['text'][:240]}")
+                print("Text matches only. Check the type, dependencies and axioms before reuse.")
+        elif args.command == "trace":
+            report = trace(args.source, args.path, receipt=evidence_file(args.receipt),
+                           pr_files=evidence_file(args.pr_files), main=args.main, head=args.head,
+                           run=evidence_file(args.run), limit_kib=args.limit_kib)
+            if args.json:
+                emit(report)
+            else:
+                print_trace(report)
+            return 1 if report["issues"] else 0
         elif args.command == "summarize":
             report = summarize(args.source, args.require, args.expect_logs)
             if args.json:
