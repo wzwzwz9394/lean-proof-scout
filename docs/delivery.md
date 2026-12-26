@@ -61,6 +61,15 @@ additional file evidence. The command does not verify receipt signatures, recons
 ledger history or infer a Lean verdict from a successful workflow. Inspect the exact
 job log and check public credit separately.
 
+## An incomplete GitHub tree
+
+With `--head` and `--run`, add `--job-log FILE` for a saved checker log from that
+same attempt. Scout checks diagnostic lines only for a completed run at the supplied
+head. A matching incomplete-tree fault adds `incomplete_tree_no_verdict` to the run
+and flags it for review. A copied shell command mentioning that message is ignored.
+Verify the log's provenance and look for a later verdict or a separate direct receipt.
+The tool never retries a workflow or updates a PR.
+
 ## Two cases worth distinguishing
 
 - A [proof PR](https://github.com/lefttosolve2/open-math-agents/pull/324562) and a

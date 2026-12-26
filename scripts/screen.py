@@ -7,6 +7,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
 
+from feasibility import assess_route
+
 
 def timestamp(value):
     if not isinstance(value, str):
@@ -95,7 +97,10 @@ def evidence(batch):
     return hits, missing
 
 
-def screen(batch, now, max_age):
+def screen(batch, now, max_age, mode="platform"):
+    if mode not in ("platform", "math"):
+        raise ValueError("choose platform or math")
+    default_priority = assess_route({}, mode)["priority"]
     hits, shared = evidence(record(batch))
     if max_age < 1:
         raise ValueError("--max-age must be positive")
@@ -138,11 +143,18 @@ def screen(batch, now, max_age):
                 raise ValueError(f"{slug}.{key} must be text")
             if value.strip():
                 notes[key] = value.strip()
+        route = None
+        if "feasibility" in item:
+            route = assess_route(item["feasibility"], mode)
+            if mode == "platform" and not route["priority"]:
+                missing.append("both delivery channels blocked, review the route")
         status = "skip" if conflicts else "hold" if missing else "shortlist"
         results.append({
             "id": slug, "status": status, "proof": path, "difficulty": difficulty,
             "conflicts": conflicts, "missing": missing, "notes": notes,
         })
+        if route is not None:
+            results[-1]["feasibility"] = route
     if "candidates" not in batch:
         raise ValueError("missing candidates array")
 
@@ -150,7 +162,8 @@ def screen(batch, now, max_age):
         level = ("shortlist", "hold", "skip").index(result["status"])
         difficulty = result["difficulty"]
         score = difficulty if difficulty is not None else 101
-        return level, -len(result["notes"]), score, result["id"]
+        priority = result.get("feasibility", {}).get("priority", default_priority)
+        return level, -priority, -len(result["notes"]), score, result["id"]
 
     return sorted(results, key=order)
 

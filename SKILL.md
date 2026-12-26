@@ -1,6 +1,6 @@
 ---
 name: lean-proof-scout
-description: "Screen math problems, search local Lean libraries for reusable results, audit Lean 4 theorems and logs, or compare a proof with saved receipts, PR files and workflow runs."
+description: "Screen math problems, search Lean libraries, compare toolchains, trace declarations, plan memory-aware builds, audit theorems and compare receipt, PR and workflow evidence."
 ---
 
 # Lean Proof Scout
@@ -18,6 +18,9 @@ so its toolchain and imports remain in effect. The Python commands use the stand
 3. Run `python3 "$SCOUT" screen "$BATCH" --json`. Include the observation time, receipt
    interval and any gaps in the answer. Recheck time-sensitive claims before acting.
    A shortlist applies only to the supplied scope. It grants no claim or submission rights.
+4. Use `--mode platform` for delivery or `--mode math` for mathematical progress.
+   Report the mathematical argument, Lean environment, official verdict and the
+   status of each channel separately. Keep auxiliary results distinct from the full claim.
 
 ## Search before starting a proof
 
@@ -27,6 +30,19 @@ Follow the [reuse checklist](docs/reuse.md) to compare equivalent formulations, 
 proofs and specialist libraries. Record the revision, declaration, extra hypotheses
 and remaining gap. Mark unavailable sources as unchecked. Inspect any candidate in
 the pinned environment before depending on it. Keep unpublished text local.
+
+## Assess a port
+
+Compare the pinned Mathlib checkout, DeepMind formal-papers, OpenAI Math and relevant
+specialist libraries. Record the exact revisions and what each theorem leaves to prove.
+Run `python3 "$SCOUT" deps "$MODULE" --root "$SRC" --target "$TARGET" --json`.
+Read the [porting guide](docs/porting.md) for replaying a trusted declaration trace
+and building a minimal reproducible example. Keep the original project intact.
+
+Plan large builds first with `build` and a measured `--peak-gib`. Only use `--run` for
+trusted sources in an authorized workspace with a dedicated cache. Let local audits
+take priority through a shared `--lane`. Resume paused work after resources are
+available. A compiled module still requires an independent theorem check.
 
 ## Test the mathematical step
 

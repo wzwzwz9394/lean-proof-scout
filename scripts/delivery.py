@@ -8,6 +8,12 @@ import re
 from screen import positive, record
 
 
+TREE_FAULT = re.compile(
+    r"^(?:\S+Z\s+)?(?:##\[error\]\s*)?fault\s*[-–]\s*checker produced no verdict:\s*"
+    r"github['’]s list of tree [a-f0-9]+ is not complete\b", re.IGNORECASE,
+)
+
+
 def digest(value, length):
     if not isinstance(value, str) or not re.fullmatch(rf"[0-9a-fA-F]{{{length}}}", value):
         raise ValueError(f"expected a {length}-digit hexadecimal hash")
@@ -45,7 +51,7 @@ def receipt_info(receipt):
 
 
 def trace(source, path, *, receipt=None, pr_files=None, main=None, head=None, run=None,
-          limit_kib=None):
+          limit_kib=None, job_log=None):
     if not re.fullmatch(r"proofs/[A-Za-z0-9_][A-Za-z0-9_.'-]*\.lean", path):
         raise ValueError("expected an exact proofs/<id>.lean path")
     local = fingerprint(source.read_bytes())
@@ -84,6 +90,8 @@ def trace(source, path, *, receipt=None, pr_files=None, main=None, head=None, ru
         result["main"] = fingerprint(main.read_bytes())
         if result["main"] != local:
             issues.append("main file differs")
+    if job_log is not None and run is None:
+        raise ValueError("supply --head and --run with a job log")
     if (head is None) != (run is None):
         raise ValueError("supply --head and --run together")
     if run is not None:
@@ -98,8 +106,16 @@ def trace(source, path, *, receipt=None, pr_files=None, main=None, head=None, ru
                          "status": run.get("status"), "conclusion": run.get("conclusion")}
         if not current:
             issues.append("workflow belongs to another commit")
-        elif run["status"] != "completed" or run.get("conclusion") != "success":
+        elif run["status"] != "completed":
             issues.append("no successful completion in the supplied workflow")
+        else:
+            if job_log is not None:
+                with job_log.open(encoding="utf-8") as lines:
+                    if any(TREE_FAULT.match(line) for line in lines):
+                        result["run"]["checker_fault"] = "incomplete_tree_no_verdict"
+                        issues.append("checker received an incomplete GitHub tree and gave no verdict")
+            if run.get("conclusion") != "success":
+                issues.append("no successful completion in the supplied workflow")
     result["issues"] = issues
     compared = any(key in result for key in ("receipt", "pr_blob", "main", "run"))
     result["status"] = "review" if issues else ("consistent" if compared else "local")

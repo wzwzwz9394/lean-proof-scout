@@ -1,4 +1,4 @@
 interface:
   display_name: "Lean Proof Scout"
-  short_description: "Find Lean lemmas, audit goals and compare proof versions"
-  default_prompt: "Use $lean-proof-scout to search for a reusable lemma, check the target theorem and compare any supplied submission records."
+  short_description: "Find Lean lemmas, plan ports and verify proof versions"
+  default_prompt: "Use $lean-proof-scout to find reusable results, check the target toolchain and dependencies, audit the theorem and compare any supplied submission records."

@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-01-01T12:00:00Z",
+  "coverage": {"main": true, "pulls": true, "receipts": [7, 7]},
+  "main": [],
+  "pulls": [],
+  "receipts": [{"id": 7, "path": "proofs/demo-other.lean"}],
+  "candidates": [
+    {
+      "id": "demo-port", "open": true, "formal": true, "active": false, "literature_clear": true,
+      "feasibility": {
+        "math": "full", "lean": "independent_full",
+        "evidence": "The theorem builds locally with a newer compiler. The target build is untested.",
+        "probe": {"modules": 12, "source_bytes": 48000, "mismatch": ["lean"]},
+        "artifact_bytes": 14000, "limits": {"direct": 16000, "pr": 12000},
+        "rules": "Synthetic byte budgets for this example."
+      }
+    },
+    {
+      "id": "demo-bridge", "open": true, "formal": true, "active": false, "literature_clear": true,
+      "feasibility": {
+        "math": "conditional", "lean": "partial", "tested_locked": true,
+        "evidence": "The induction step compiles in the target project. One base case remains.",
+        "imports_allowed": true, "limits": {"direct": 16000, "pr": 12000},
+        "rules": "The example project allows the standard library."
+      }
+    }
+  ]
+}

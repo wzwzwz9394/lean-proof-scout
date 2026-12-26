@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -39,8 +40,12 @@ def lookup(roots, terms, limit=10):
         scanned = hits = 0
         for path in paths(root):
             scanned += 1
-            with path.open(encoding="utf-8") as source:
-                for number, line in enumerate(source, 1):
+            digest = hashlib.sha256()
+            first_decl, first_mention = len(declarations), len(mentions)
+            with path.open("rb") as source:
+                for number, raw in enumerate(source, 1):
+                    digest.update(raw)
+                    line = raw.decode("utf-8")
                     folded = line.casefold()
                     if not all(term in folded for term in needles):
                         continue
@@ -49,6 +54,8 @@ def lookup(roots, terms, limit=10):
                     bucket = declarations if DECL.match(text) else mentions
                     if len(bucket) < limit:
                         bucket.append({"path": str(path), "line": number, "text": text})
+            for hit in declarations[first_decl:] + mentions[first_mention:]:
+                hit["sha256"] = digest.hexdigest()
         results.append({"root": str(root), "files": scanned, "hits": hits,
                         "matches": (declarations + mentions)[:limit]})
     return {"terms": terms, "sources": results}
