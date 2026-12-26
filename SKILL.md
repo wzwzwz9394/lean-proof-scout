@@ -1,6 +1,6 @@
 ---
 name: lean-proof-scout
-description: "Screen math problems, search Lean libraries, compare toolchains, trace declarations, resume a proof from STATE.md, summarize changes across problems, plan builds, audit theorems and compare submission evidence."
+description: "Rank complete proofs for direct submission within 512 KiB, search Lean libraries, compare toolchains, trace declarations, resume a proof from STATE.md, summarize changes across problems, plan builds, audit theorems and compare submission evidence."
 ---
 
 # Lean Proof Scout
@@ -34,9 +34,16 @@ Read-only requests must leave the state and board cursors unchanged.
 3. Run `python3 "$SCOUT" screen "$BATCH" --json`. Include the observation time, receipt
    interval and any gaps in the answer. Recheck time-sensitive claims before acting.
    A shortlist applies only to the supplied scope. It grants no claim or submission rights.
-4. Use `--mode platform` for delivery or `--mode math` for mathematical progress.
+4. V9 defaults to `--mode platform`. Score the complete route, single-file size, Lean
+   results, verification cost and reusable proofs. Estimate only the required declarations,
+   certificate and wrapper. Above 450 KiB test headroom. Above 512 KiB first require
+   a credible compression trial. Recheck the final bytes against both channel limits.
+   Use `--mode math` when the user prioritizes mathematical progress.
    Report the mathematical argument, Lean environment, official verdict and the
    status of each channel separately. Keep auxiliary results distinct from the full claim.
+
+Use `throughput` on a [reviewed batch](docs/screening.md#compare-completed-batches)
+to count complete deliverable roots per million tokens. Leave unknown usage unestimated.
 
 ## Search before starting a proof
 

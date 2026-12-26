@@ -1,4 +1,4 @@
 interface:
   display_name: "Lean Proof Scout"
-  short_description: "Resume Lean proofs, track changes and verify results"
-  default_prompt: "Use $lean-proof-scout to resume the supplied proof if a case exists, check reusable results and dependencies, and report the current gap and verification evidence."
+  short_description: "Rank 512 KiB proof routes, resume and audit Lean results"
+  default_prompt: "Use $lean-proof-scout to rank full proofs within 512 KiB, check reusable results and resume an existing proof from verified evidence."

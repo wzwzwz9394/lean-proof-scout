@@ -17,6 +17,7 @@ from logs import summarize
 from lookup import lookup
 from schedule import priority, schedule
 from screen import draft, screen, timestamp
+from throughput import summarize_batch
 
 
 def unique_fields(pairs):
@@ -58,8 +59,11 @@ def arguments(argv):
     rank.add_argument("--at", help="replay as of a timestamp, e.g. 2026-01-01T12:05:00Z")
     rank.add_argument("--max-age", type=int, default=15, help="minutes, default 15")
     rank.add_argument("--mode", choices=("platform", "math"), default="platform",
-                      help="prioritize a delivery route or mathematical progress")
+                      help="rank complete proofs within 512 KiB or prioritize mathematical progress")
     rank.add_argument("--json", action="store_true")
+    stats = sub.add_parser("throughput", help="count deliverable problems per million recorded tokens")
+    stats.add_argument("batch", type=Path, help="saved checker results and optional total token count")
+    stats.add_argument("--json", action="store_true")
     search = sub.add_parser("search", help="find lines containing all terms in local Lean sources")
     search.add_argument("roots", nargs="+", type=Path, help="Lean files or source trees")
     search.add_argument("--term", action="append", required=True, help="literal text, repeatable")
@@ -242,6 +246,14 @@ def main(argv=None):
             else:
                 print_summary(report)
             return 0 if report["status"] == "recorded" else 1
+        elif args.command == "throughput":
+            report = summarize_batch(evidence_file(args.batch))
+            if args.json:
+                emit(report)
+            else:
+                rate = report["per_million_tokens"]
+                print(f"Ready: {report['ready_count']} | per million tokens: "
+                      f"{rate if rate is not None else 'unknown'}")
         elif args.command == "screen":
             text = (sys.stdin.read() if args.batch == "-"
                     else Path(args.batch).read_text(encoding="utf-8"))
@@ -257,6 +269,10 @@ def main(argv=None):
                     details = row["conflicts"] or row["missing"] or list(row["notes"].values())
                     detail = " | ".join(details) or "no recorded conflict in supplied scope"
                     print(f"{row['status'].upper():<10} {row['id']:<20} {detail}")
+                    budget = row["budget"]
+                    count = budget["bytes"] if budget["bytes"] is not None else "?"
+                    print(f"  score={row['score']:g}/100 | {budget['band']} {budget['basis']} "
+                          f"{count}/{budget['limit_bytes']} bytes | {budget['action']}")
                     if "feasibility" in row:
                         route = row["feasibility"]
                         states = " ".join(f"{k}={v['status']}" for k, v in route["channels"].items())

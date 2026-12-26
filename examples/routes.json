@@ -7,6 +7,7 @@
   "candidates": [
     {
       "id": "demo-port", "open": true, "formal": true, "active": false, "literature_clear": true,
+      "route": {"level": 1, "evidence": "The entire implication was checked in the independent project."},
       "feasibility": {
         "math": "full", "lean": "independent_full",
         "evidence": "The theorem builds locally with a newer compiler. The target build is untested.",
@@ -17,7 +18,13 @@
     },
     {
       "id": "demo-bridge", "open": true, "formal": true, "active": false, "literature_clear": true,
+      "route": {"level": 0.5, "evidence": "The induction is reduced to one explicit small case."},
+      "lean": {"level": 1, "evidence": "The pinned build accepts the induction lemma."},
+      "reduction": {"level": 1, "evidence": "One remaining integer identity fits a short exact calculation."},
+      "reuse": {"level": 0.5, "evidence": "The previous base case proof still needs a changed index."},
       "feasibility": {
+        "estimated_bytes": 10752,
+        "estimate_evidence": "The tested induction needs 8704 bytes. Reserve 2048 for the base case and wrapper.",
         "math": "conditional", "lean": "partial", "tested_locked": true,
         "evidence": "The induction step compiles in the target project. One base case remains.",
         "imports_allowed": true, "limits": {"direct": 16000, "pr": 12000},

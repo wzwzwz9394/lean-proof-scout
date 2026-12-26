@@ -92,9 +92,9 @@ class ScreeningTests(unittest.TestCase):
     def test_ranking(self):
         self.data["candidates"].extend([
             dict(self.candidate, id="demo-easier", difficulty=20),
-            dict(self.candidate, id="demo-unprobed", lean_probe="", difficulty=1),
+            dict(self.candidate, id="demo-unprobed", lean={}, lean_probe="", difficulty=1),
         ])
-        self.assertEqual(list(self.results())[:3], ["demo-easier", "demo-cover", "demo-unprobed"])
+        self.assertEqual(list(self.results())[:3], ["demo-cover", "demo-easier", "demo-unprobed"])
 
     def test_invalid_values(self):
         for key, value in (("active", "false"), ("id", "../bad"), ("difficulty", True)):

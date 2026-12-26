@@ -15,6 +15,13 @@
     {
       "id": "demo-cover", "open": true, "formal": true, "active": false,
       "literature_clear": true, "difficulty": 40,
+      "route": {"level": 1, "evidence": "All three initial values and the inductive step are covered."},
+      "lean": {"level": 1, "evidence": "Postage.cover checked in the target version."},
+      "reduction": {"level": 1, "evidence": "The induction decreases by three and uses fixed base cases."},
+      "feasibility": {
+        "estimated_bytes": 4096,
+        "estimate_evidence": "Allow 1 KiB for the wrapper and 3 KiB for the complete example."
+      },
       "bridge": "Use n - 3 after the three base cases 8, 9 and 10.",
       "lean_probe": "Postage.cover checks with Lean 4.33.1."
     },

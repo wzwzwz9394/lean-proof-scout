@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from feasibility import assess_route
+from priorities import score_candidate, order_key
 
 
 def timestamp(value):
@@ -100,7 +101,6 @@ def evidence(batch):
 def screen(batch, now, max_age, mode="platform"):
     if mode not in ("platform", "math"):
         raise ValueError("choose platform or math")
-    default_priority = assess_route({}, mode)["priority"]
     hits, shared = evidence(record(batch))
     if max_age < 1:
         raise ValueError("--max-age must be positive")
@@ -143,27 +143,22 @@ def screen(batch, now, max_age, mode="platform"):
                 raise ValueError(f"{slug}.{key} must be text")
             if value.strip():
                 notes[key] = value.strip()
-        route = None
-        if "feasibility" in item:
-            route = assess_route(item["feasibility"], mode)
-            if mode == "platform" and not route["priority"]:
-                missing.append("both delivery channels blocked, review the route")
+        route = assess_route(item.get("feasibility", {}), mode)
+        scoring, needs = score_candidate(item, route)
+        missing.extend(needs)
         status = "skip" if conflicts else "hold" if missing else "shortlist"
         results.append({
             "id": slug, "status": status, "proof": path, "difficulty": difficulty,
-            "conflicts": conflicts, "missing": missing, "notes": notes,
+            "conflicts": conflicts, "missing": missing, "notes": notes, **scoring,
         })
-        if route is not None:
+        if "feasibility" in item:
             results[-1]["feasibility"] = route
     if "candidates" not in batch:
         raise ValueError("missing candidates array")
 
     def order(result):
         level = ("shortlist", "hold", "skip").index(result["status"])
-        difficulty = result["difficulty"]
-        score = difficulty if difficulty is not None else 101
-        priority = result.get("feasibility", {}).get("priority", default_priority)
-        return level, -priority, -len(result["notes"]), score, result["id"]
+        return order_key(result, level, mode)
 
     return sorted(results, key=order)
 
@@ -184,6 +179,8 @@ def draft(root: Path, limit=None):
         candidates.append({
             "id": path.stem, "open": None, "formal": None, "active": None,
             "literature_clear": None, "bridge": "", "lean_probe": "",
+            "feasibility": {"estimated_bytes": None, "estimate_evidence": ""},
+            **{key: {"level": 0, "evidence": ""} for key in ("route", "lean", "reduction", "reuse")},
         })
         if limit is not None and len(candidates) >= limit:
             break

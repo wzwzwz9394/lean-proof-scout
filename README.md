@@ -1,5 +1,6 @@
 # Lean Proof Scout
 
+V9 ranks complete proofs and disproofs by their prospects for direct submission within 512 KiB.
 Find open targets, search local Lean libraries and estimate the cost of moving a proof.
 Check a theorem against an independent goal and compare the submitted files.
 
@@ -14,6 +15,7 @@ work offline.
 | [`context`](docs/context.md) | A private case directory and a stable problem ID | A resumable proof record, versioned findings and changes since your last review |
 | `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
 | [`screen`](docs/screening.md) | A normalized snapshot of evidence | Priorities for mathematical progress or delivery, with conflicts and missing checks |
+| [`throughput`](docs/screening.md#compare-completed-batches) | Recorded token usage and reviewed checks | Distinct deliverable problems per million tokens |
 | [`search`](docs/reuse.md) | One or more Lean trees and literal terms | Matching lines, file locations and counts per source |
 | [`deps`](docs/porting.md) | A module, source roots and optional declaration trace | Import order, pinned version differences and reachable local declarations |
 | [`build`](docs/porting.md) | Source roots and a measured memory peak per job | A read-only capacity estimate or a resumable build on macOS and Linux |
@@ -34,6 +36,10 @@ python3 scripts/scout.py screen examples/batch.json --at 2026-01-01T12:05:00Z
 ```
 
 This example is synthetic. The replay time keeps it reproducible.
+The [V9 score](docs/screening.md#v9-scoring-for-a-complete-submission) gives 30 points to
+the mathematical route, 25 to file size, 20 to available Lean results, 15 to verification
+cost and 10 to proof reuse. Missing size estimates put new delivery candidates on hold.
+Add a supported estimate or a final byte count before ranking an older snapshot.
 
 | Result | Problem | Why |
 | --- | --- | --- |
@@ -59,6 +65,13 @@ exceeds a submission limit. The other already compiles its key step in the targe
 ```sh
 python3 scripts/scout.py screen examples/routes.json --at 2026-01-01T12:05:00Z --mode platform
 python3 scripts/scout.py screen examples/routes.json --at 2026-01-01T12:05:00Z --mode math
+```
+
+Measure each full result once across retries and channels. Try the synthetic
+[throughput example](docs/screening.md#compare-completed-batches).
+
+```sh
+python3 scripts/scout.py throughput examples/throughput.json --json
 ```
 
 Fresh drafts start on hold. The tool reads the evidence you supply. It cannot infer

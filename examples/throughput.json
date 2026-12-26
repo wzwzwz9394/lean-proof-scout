@@ -1,0 +1,35 @@
+{
+  "total_tokens": 2000000,
+  "checks": [
+    {
+      "problem": "demo-cover",
+      "proof_bytes": 524288,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "accepted": true,
+      "verdict": "accepted",
+      "unchanged": true,
+      "exit_code": 0,
+      "direct_ready": true
+    },
+    {
+      "problem": "demo-cover",
+      "proof_bytes": 524288,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "accepted": true,
+      "verdict": "accepted",
+      "unchanged": true,
+      "exit_code": 0,
+      "direct_ready": true
+    },
+    {
+      "problem": "demo-large",
+      "proof_bytes": 524289,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "accepted": true,
+      "verdict": "accepted",
+      "unchanged": true,
+      "exit_code": 0,
+      "direct_ready": false
+    }
+  ]
+}
