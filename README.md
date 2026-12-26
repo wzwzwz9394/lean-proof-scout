@@ -11,6 +11,7 @@ work offline.
 
 | Command | What you supply | What you get |
 | --- | --- | --- |
+| [`context`](docs/context.md) | A private case directory and a stable problem ID | A resumable proof record, versioned findings and changes since your last review |
 | `draft` | A local registry with `statements/` and `proofs/` | A JSON checklist of statements without matching proof files |
 | [`screen`](docs/screening.md) | A normalized snapshot of evidence | Priorities for mathematical progress or delivery, with conflicts and missing checks |
 | [`search`](docs/reuse.md) | One or more Lean trees and literal terms | Matching lines, file locations and counts per source |
@@ -162,6 +163,24 @@ python3 scripts/scout.py trace examples/Postage.lean --path proofs/demo-cover.le
 The synthetic receipt and PR both match the file. The receipt still says `queued`.
 Try the same command with `--limit-kib 1` and a larger source file to see separate
 warnings for the size and the changed bytes. [Trace evidence and exit codes](docs/delivery.md).
+
+### 8. Resume a proof
+
+```sh
+mkdir -p local
+case_dir=$(mktemp -d ./local/cover.XXXXXX)
+python3 scripts/scout.py context init "$case_dir" demo-cover \
+  --statement examples/Postage.goal --pin lean-toolchain \
+  --target "Every amount from eight onward" --next "Check the three base cases"
+python3 scripts/scout.py context save "$case_dir" demo-cover \
+  --proved "8, 9 and 10 are representable" --next "Subtract 3 for every n above 10"
+python3 scripts/scout.py context show "$case_dir" demo-cover --since 1
+```
+
+The final command shows only the two changes since the first revision. The
+[checkpoint guide](docs/context.md) covers failed routes, a multi-case board,
+source-bound lookups, compact diagnostics and opt-in `audit --checkpoint`.
+Keep the generated `STATE.md` and `.scout-context/` private.
 
 ## What the audit checks
 

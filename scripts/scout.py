@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+import checkpoint
 from audit import audit, audit_many, AuditError
 from delivery import trace
 from deps import analyze
@@ -48,6 +49,7 @@ def evidence_file(path):
 def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    checkpoint.configure(sub.add_parser("context", help="save one problem and report changes offline"))
     new = sub.add_parser("draft", help="list statement files lacking matching proofs")
     new.add_argument("root", type=Path, help="checkout containing statements/ and proofs/")
     new.add_argument("--limit", type=int)
@@ -108,6 +110,8 @@ def arguments(argv):
         cmd.add_argument("--timeout", type=int, default=120, help="seconds per subprocess")
         cmd.add_argument("--lane", type=Path, help="wait for cooperating builds to pause")
         cmd.add_argument("--json", action="store_true")
+    check.add_argument("--checkpoint", nargs=2, metavar=("DIR", "ID"),
+                       help="save this local theorem check in its matching private case")
     check.add_argument("theorem", help="fully qualified exported theorem name")
     check.add_argument("--expect", type=Path, required=True, help="file with one Lean proposition")
     batch.add_argument("manifest", type=Path, help="JSON mapping theorem names to goal files")
@@ -173,6 +177,10 @@ def print_audit(result):
 def main(argv=None):
     args = arguments(argv)
     try:
+        if args.command == "context":
+            result, code = checkpoint.run(args)
+            emit(result)
+            return code
         if args.command == "draft":
             emit(draft(args.root, args.limit))
         elif args.command == "search":
@@ -256,7 +264,16 @@ def main(argv=None):
         elif args.command in ("audit", "audit-batch"):
             with priority(args.lane):
                 if args.command == "audit":
+                    if args.checkpoint:
+                        prepared = checkpoint.prepare_check(*args.checkpoint, args.source, args.expect)
                     report = audit(args.source, args.theorem, args.expect, args.lean, args.timeout)
+                    if args.checkpoint:
+                        report["checkpoint"] = checkpoint.record_check(
+                            prepared, report["source_sha256"], report["goal_sha256"],
+                            report["status"], "local theorem audit", theorem=args.theorem,
+                            compiler=report["lean"])
+                        if not args.json:
+                            print("Saved revision", report["checkpoint"]["rev"])
                 else:
                     goals = load_goals(args.manifest)
                     report = audit_many(args.source, goals, args.lean, args.timeout)
@@ -272,7 +289,7 @@ def main(argv=None):
                 print(report["lean"])
             return 0 if report["status"] == "pass" else 1
     except (AuditError, OSError, ValueError, subprocess.SubprocessError, OverflowError) as exc:
-        if getattr(args, "json", False):
+        if args.command == "context" or getattr(args, "json", False):
             emit({"status": "error", "error": str(exc)})
         else:
             print(f"error: {exc}", file=sys.stderr)

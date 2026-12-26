@@ -10,3 +10,5 @@ Lean.log
 .env
 .env.*
 local/
+.scout-context/
+STATE.md

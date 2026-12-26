@@ -1,12 +1,28 @@
 ---
 name: lean-proof-scout
-description: "Screen math problems, search Lean libraries, compare toolchains, trace declarations, plan memory-aware builds, audit theorems and compare receipt, PR and workflow evidence."
+description: "Screen math problems, search Lean libraries, compare toolchains, trace declarations, resume a proof from STATE.md, summarize changes across problems, plan builds, audit theorems and compare submission evidence."
 ---
 
 # Lean Proof Scout
 
 Resolve `scripts/scout.py` relative to this skill. Run commands from the user's Lean project
 so its toolchain and imports remain in effect. The Python commands use the standard library.
+
+## Resume or hand off a proof
+
+Use the [checkpoint guide](docs/context.md) for long or interrupted proofs. Start
+one new private case per problem with `context init`. For a continuation, run
+`context show DIR ID` before reloading notes. Recheck changed inputs. Keep one
+owner per goal and use a fresh context for a new problem. Preserve reasoning depth.
+Save precise conclusions, lemma locations, failure conditions and the next step at
+milestones and before a handoff. Do not store conversation transcripts or secrets.
+
+Use `context recall` before repeating a reviewed lookup. Store its scope, revision
+and source files with `context remember`. For trusted single-file trials, use
+`context compile` and keep full logs local. Inspect the first relevant error with
+`context errors`. Use `context show DIR ID --since N` or `context board MANIFEST`
+for progress reports. Expand only the evidence needed to resolve a question.
+Read-only requests must leave the state and board cursors unchanged.
 
 ## Choose a problem
 
