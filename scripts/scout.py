@@ -19,6 +19,8 @@ from schedule import priority, schedule
 from screen import draft, screen, timestamp
 from throughput import summarize_batch
 
+VERSION = "9.0.0"
+
 
 def unique_fields(pairs):
     fields = {}
@@ -49,6 +51,7 @@ def evidence_file(path):
 
 def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"Lean Proof Scout {VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
     checkpoint.configure(sub.add_parser("context", help="save one problem and report changes offline"))
     new = sub.add_parser("draft", help="list statement files lacking matching proofs")

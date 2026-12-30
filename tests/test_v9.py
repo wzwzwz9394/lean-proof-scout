@@ -1,5 +1,6 @@
 """Regression checks for the V9 delivery preference and its evidence boundaries."""
 
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -111,9 +112,13 @@ class BudgetTests(unittest.TestCase):
 
 
 class PublicRankingTests(unittest.TestCase):
+    def test_cli_version(self):
+        cli = Path(__file__).resolve().parents[1] / "scripts" / "scout.py"
+        result = subprocess.check_output([sys.executable, "-B", cli, "--version"], text=True)
+        self.assertEqual(result.strip(), "Lean Proof Scout 9.0.0")
+
     def test_throughput_cli(self):
         import json
-        import subprocess
         root = Path(__file__).resolve().parents[1]
         data = subprocess.check_output([
             sys.executable, "-B", root / "scripts/scout.py", "throughput",

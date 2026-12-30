@@ -1,8 +1,11 @@
 # Lean Proof Scout
 
-V9 ranks complete proofs and disproofs by their prospects for direct submission within 512 KiB.
-Find open targets, search local Lean libraries and estimate the cost of moving a proof.
-Check a theorem against an independent goal and compare the submitted files.
+[Download v9.0.0](https://github.com/wzwzwz9394/lean-proof-scout/releases/download/v9.0.0/lean-proof-scout-v9.0.0.zip) · [Release notes](https://github.com/wzwzwz9394/lean-proof-scout/releases/tag/v9.0.0) · [Quick start](#try-it-in-two-minutes) · [Codex skill](#use-as-a-skill)
+
+Lean Proof Scout helps you choose which mathematical problem to tackle next.
+V9 ranks complete proofs and disproofs by their prospects for direct submission
+in a single file within 512 KiB. Search local Lean libraries, estimate the cost
+of a port and check a theorem against an independent goal.
 
 **Python standard library · Lean 4.33.1 · No account or API key required**
 
@@ -26,8 +29,16 @@ work offline.
 
 ## Try it in two minutes
 
-Download and extract the repository or clone it. Open a terminal in its top-level folder.
-Use Python 3.9 or newer. No package installation is required.
+Extract the release ZIP and open a terminal in the `lean-proof-scout` folder.
+Use Python 3.9 or newer. Screening runs without Lean. Check your version with
+`python3 scripts/scout.py --version` (expected output `Lean Proof Scout 9.0.0`).
+
+**Upgrading from V8?** Keep your case directories and saved evidence outside the
+installation. In old snapshots, add `feasibility.estimated_bytes` and
+`feasibility.estimate_evidence`, or use `feasibility.artifact_bytes` for a measured
+final file. Missing size evidence can put a candidate on hold in the default
+mode. Use [the size bands](docs/screening.md#estimate-before-committing-to-a-port)
+to decide when to check the remaining space.
 
 ### 1. Replay a screening decision
 
@@ -66,6 +77,9 @@ exceeds a submission limit. The other already compiles its key step in the targe
 python3 scripts/scout.py screen examples/routes.json --at 2026-01-01T12:05:00Z --mode platform
 python3 scripts/scout.py screen examples/routes.json --at 2026-01-01T12:05:00Z --mode math
 ```
+
+The default mode puts `demo-bridge` first. Math mode puts `demo-port` first
+because its independent proof is complete. Both reports flag the PR size limit.
 
 Measure each full result once across retries and channels. Try the synthetic
 [throughput example](docs/screening.md#compare-completed-batches).
@@ -228,8 +242,9 @@ lake env python3 /path/to/lean-proof-scout/scripts/scout.py audit MyProof.lean M
 
 ## Use as a skill
 
-The repository root is also a [Codex skill](SKILL.md). To install it, place a clean copy
-of this folder at `~/.codex/skills/lean-proof-scout`. Keep local evidence outside the
+The repository root is also a [Codex skill](SKILL.md). To install it, place the
+extracted `lean-proof-scout` folder under `~/.codex/skills/`. Check that
+`~/.codex/skills/lean-proof-scout/SKILL.md` exists. Keep local evidence outside the
 installed copy. Start a new session and try the following request.
 
 > Use $lean-proof-scout to audit Postage.cover against the supplied goal. Explain why the three base cases are sufficient.
